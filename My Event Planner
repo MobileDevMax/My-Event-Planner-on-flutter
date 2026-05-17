@@ -1,0 +1,107 @@
+import 'dart:async';
+
+class Event {
+  final String id;
+  final String title;
+  final String description;
+  final DateTime date;
+  final List<String> participants;
+
+  Event({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.date,
+    List<String>? participants,
+  }) : participants = participants ?? [];
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'title': title,
+      'description': description,
+      'date': date.toIso8601String(),
+      'participants': participants,
+    };
+  }
+
+  factory Event.fromJson(Map<String, dynamic> json) {
+    return Event(
+      id: json['id'],
+      title: json['title'],
+      description: json['description'],
+      date: DateTime.parse(json['date']),
+      participants: List<String>.from(json['participants'] ?? []),
+    );
+  }
+}
+
+class EventService {
+  final Map<String, Event> _events = {};
+
+  Future<void> createEvent(Event event) async {
+    _events[event.id] = event;
+    print('Event "${event.title}" created.');
+  }
+
+  Future<List<Event>> getAllEvents() async {
+    return _events.values.toList();
+  }
+
+  Future<Event?> getEventById(String id) async {
+    return _events[id];
+  }
+
+  Future<bool> joinEvent(String eventId, String userId) async {
+    final event = _events[eventId];
+    if (event == null) {
+      print('Event not found');
+      return false;
+    }
+    if (event.participants.contains(userId)) {
+      print('User already joined');
+      return false;
+    }
+    event.participants.add(userId);
+    print('User "$userId" joined event "${event.title}"');
+    return true;
+  }
+}
+
+void main() async {
+  final eventService = EventService();
+
+  // 1. Create some sample events
+  final event1 = Event(
+    id: 'evt1',
+    title: 'Team Meeting',
+    description: 'Discuss project updates',
+    date: DateTime.now().add(Duration(days: 3)),
+  );
+
+  final event2 = Event(
+    id: 'evt2',
+    title: 'Workshop on Flutter',
+    description: 'Learn how to build apps with Flutter',
+    date: DateTime.now().add(Duration(days: 7)),
+  );
+
+  await eventService.createEvent(event1);
+  await eventService.createEvent(event2);
+
+  List<Event> events = await eventService.getAllEvents();
+  print('\nAll Events:');
+  for (var event in events) {
+    print('- ${event.title} scheduled for ${event.date}');
+  }
+
+  await eventService.joinEvent('evt1', 'user123');
+
+  final eventDetails = await eventService.getEventById('evt1');
+  if (eventDetails != null) {
+    print('\nParticipants in "${eventDetails.title}":');
+    for (var participant in eventDetails.participants) {
+      print('- $participant');
+    }
+  }
+}
